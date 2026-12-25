@@ -20,3 +20,5 @@
 "Regex" = "Regular expressions";
 "Mixed" = "Mixed";
 "NotificationsAndSounds" = "Notifications and sounds 􀱁";
+"SaveToTopic" = "Save to topic:";
+"SaveToTopicTooltip" = "Shortcut key to save the highlighted item to a topic.\nDefault: ⌃⌥T.";
