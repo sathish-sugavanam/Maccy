@@ -9,10 +9,16 @@ private struct KeyboardShortcutHelpModifier: ViewModifier {
   let tableName: String
   let comment: String = ""
   let replacementKey: String
+  let fallback: String?
 
   // Use the same localized description for visual help and the accessibility label.
   private var resolvedText: Text? {
-    let localized = NSLocalizedString(key, tableName: tableName, comment: comment)
+    let localized = NSLocalizedString(
+      key,
+      tableName: tableName,
+      value: fallback ?? "",
+      comment: comment
+    )
     guard let name else {
       return Text(localized)
     }
@@ -50,14 +56,16 @@ struct ToolbarButton<Label: View>: View {
     name: KeyboardShortcuts.Name? = nil,
     key: String,
     tableName: String,
-    replacementKey: String = ""
+    replacementKey: String = "",
+    fallback: String? = nil
   ) -> some View {
     self.modifier(
       KeyboardShortcutHelpModifier(
         name: name,
         key: key,
         tableName: tableName,
-        replacementKey: replacementKey
+        replacementKey: replacementKey,
+        fallback: fallback
       )
     )
   }
@@ -81,6 +89,20 @@ struct ToolbarView: View {
   private var pinActionDisabled: Bool {
     return appState.navigator.selection.items.contains { $0.isPinned }
       && appState.navigator.selection.items.contains { !$0.isPinned }
+  }
+
+  private var isTopicMode: Bool {
+    appState.history.activeTopic != nil
+  }
+
+  private var saveToTopicEnabled: Bool {
+    guard !isTopicMode else { return false }
+    guard appState.navigator.selection.count == 1,
+          let item = appState.navigator.selection.first else {
+      return false
+    }
+
+    return item.item.topic == nil
   }
 
   private var selectedImageItem: HistoryItemDecorator? {
@@ -129,34 +151,52 @@ struct ToolbarView: View {
           .disabled(selectedImageText == nil)
         }
 
-        ToolbarButton {
-          withAnimation {
-            appState.togglePin()
+        if saveToTopicEnabled {
+          ToolbarButton {
+            appState.presentTopicPicker()
+          } label: {
+            Image(systemName: "folder.badge.plus")
           }
-        } label: {
-          if (appState.navigator.selection.items.allSatisfy { $0.isPinned }) {
-            Image(systemName: "pin.slash.fill")
-          } else {
-            Image(systemName: "pin")
-          }
+          .shortcutKeyHelp(
+            name: .saveToTopic,
+            key: "SaveToTopicKey",
+            tableName: "PreviewItemView",
+            replacementKey: "saveToTopicKey",
+            fallback: "Press {saveToTopicKey} to save to a topic."
+          )
+          .accessibilityIdentifier("save-to-topic")
         }
-        .shortcutKeyHelp(
-          name: .pin,
-          key: shouldUnpin ? "UnpinKey" : "PinKey",
-          tableName: "PreviewItemView",
-          replacementKey: "pinKey"
-        )
-        .disabled(pinActionDisabled)
 
-        ToolbarButton {
-          appState.isEditingItem = true
-          editingItem = editableItem
-        } label: {
-          Image(systemName: "pencil.and.list.clipboard")
+        if !isTopicMode {
+          ToolbarButton {
+            withAnimation {
+              appState.togglePin()
+            }
+          } label: {
+            if (appState.navigator.selection.items.allSatisfy { $0.isPinned }) {
+              Image(systemName: "pin.slash.fill")
+            } else {
+              Image(systemName: "pin")
+            }
+          }
+          .shortcutKeyHelp(
+            name: .pin,
+            key: shouldUnpin ? "UnpinKey" : "PinKey",
+            tableName: "PreviewItemView",
+            replacementKey: "pinKey"
+          )
+          .disabled(pinActionDisabled)
+
+          ToolbarButton {
+            appState.isEditingItem = true
+            editingItem = editableItem
+          } label: {
+            Image(systemName: "pencil.and.list.clipboard")
+          }
+          .shortcutKeyHelp(key: "EditItem", tableName: "PreviewItemView")
+          .disabled(!editItemEnabled)
+          .accessibilityIdentifier("edit-item")
         }
-        .shortcutKeyHelp(key: "EditItem", tableName: "PreviewItemView")
-        .disabled(!editItemEnabled)
-        .accessibilityIdentifier("edit-item")
 
         ToolbarButton {
           appState.deleteSelection()
@@ -165,9 +205,10 @@ struct ToolbarView: View {
         }
         .shortcutKeyHelp(
           name: .delete,
-          key: "DeleteKey",
+          key: isTopicMode ? "RemoveFromTopicKey" : "DeleteKey",
           tableName: "PreviewItemView",
-          replacementKey: "deleteKey"
+          replacementKey: "deleteKey",
+          fallback: isTopicMode ? "Press {deleteKey} to remove from topic." : nil
         )
       }
 

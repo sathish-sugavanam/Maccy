@@ -41,7 +41,28 @@ struct HistoryItemView: View {
     }
   }
 
+  private var isTopicItem: Bool {
+    item.item.topic != nil
+  }
+
   var body: some View {
+    if isTopicItem {
+      row
+        .accessibilityAction(named: Text("topic_remove_action")) {
+          appState.history.deleteItem(item)
+        }
+    } else {
+      row
+        .accessibilityAction(named: Text(item.isPinned ? "history_item_unpin_action" : "history_item_pin_action")) {
+          appState.history.togglePin(item)
+        }
+        .accessibilityAction(named: Text("history_item_delete_action")) {
+          appState.history.deleteItem(item)
+        }
+    }
+  }
+
+  private var row: some View {
     ListItemView(
       id: item.id,
       selectionId: item.id,
@@ -61,12 +82,6 @@ struct HistoryItemView: View {
     .buttonAction(performSelect)
     .onAppear {
       item.ensureThumbnailImage()
-    }
-    .accessibilityAction(named: Text(item.isPinned ? "history_item_unpin_action" : "history_item_pin_action")) {
-      appState.history.togglePin(item)
-    }
-    .accessibilityAction(named: Text("history_item_delete_action")) {
-      appState.history.delete(item)
     }
   }
 }
