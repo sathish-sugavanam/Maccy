@@ -9,6 +9,7 @@ struct ContentView: View {
   @FocusState private var searchFocused: Bool
 
   var body: some View {
+    let _ = appState.topicSaveItem
     ZStack {
       if #available(macOS 26.0, *) {
         GlassEffectView()
@@ -60,6 +61,11 @@ struct ContentView: View {
     .environment(appState)
     .environment(modifierFlags)
     .environment(\.scenePhase, scenePhase)
+    .sheet(item: $appState.topicSaveItem, onDismiss: {
+      appState.dismissTopicPicker()
+    }) { item in
+      TopicPickerView(item: item)
+    }
     .onChange(of: appState.isEditingItem) { _, isEditingItem in
       // A sheet's text controls otherwise remain the logical focus target after
       // dismissal, preventing the popup's key handler from receiving shortcuts.

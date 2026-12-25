@@ -23,3 +23,13 @@
 "history_item_image_accessibility_label_no_app" = "Image, %dx%d";
 "history_item_image_accessibility_generic" = "Image";
 "toolbar_remove_paste_stack_action" = "Stop paste stack";
+"topics_section_title" = "Topics";
+"topic_active_accessibility_value" = "active topic";
+"topic_remove_action" = "Remove from topic";
+"topic_picker_title" = "Save to topic";
+"topic_picker_placeholder" = "Find or create a topic…";
+"topic_picker_create" = "Create topic “%@”";
+"topic_picker_empty" = "No topics yet. Type a name to create one.";
+"topic_picker_error" = "Unable to save to this topic.";
+"topic_picker_save" = "Save";
+"topic_picker_cancel" = "Cancel";

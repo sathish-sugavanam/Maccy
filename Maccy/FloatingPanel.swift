@@ -222,6 +222,7 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
     appState.isEditingItem = false
     appState.navigator.isDragAndDropInProgress = false
     appState.navigator.isManualMultiSelect = false
+    appState.history.resetTopicFilter()
     isPresented = false
     statusBarButton?.isHighlighted = false
     onClose()

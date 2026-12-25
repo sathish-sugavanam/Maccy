@@ -51,6 +51,11 @@ struct GeneralSettingsPane: View {
           .help(Text("PinTooltip", tableName: "GeneralSettings"))
           .accessibilityLabel(Text("Pin", tableName: "GeneralSettings"))
       }
+      Settings.Section(label: { Text("SaveToTopic", tableName: "GeneralSettings") }) {
+        KeyboardShortcuts.Recorder(for: .saveToTopic)
+          .help(Text("SaveToTopicTooltip", tableName: "GeneralSettings"))
+          .accessibilityLabel(Text("SaveToTopic", tableName: "GeneralSettings"))
+      }
       Settings.Section(label: { Text("Delete", tableName: "GeneralSettings") }
       ) {
         KeyboardShortcuts.Recorder(for: .delete)

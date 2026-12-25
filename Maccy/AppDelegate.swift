@@ -215,7 +215,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   private func disableUnusedGlobalHotkeys() {
-    let names: [KeyboardShortcuts.Name] = [.delete, .pin, .togglePreview]
+    let names: [KeyboardShortcuts.Name] = [.delete, .pin, .saveToTopic, .togglePreview]
     KeyboardShortcuts.disable(names)
 
     NotificationCenter.default.addObserver(

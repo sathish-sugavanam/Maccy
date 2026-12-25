@@ -27,7 +27,12 @@ struct HistoryListView: View {
     return !pinnedItems.isEmpty
   }
 
+  private var topicsVisible: Bool {
+    return !TopicManager.shared.topics.isEmpty
+  }
+
   private var pasteStackVisible: Bool {
+    guard appState.history.activeTopic == nil else { return false }
     if let stack = appState.history.pasteStack,
        !stack.items.isEmpty {
       return true
@@ -68,14 +73,17 @@ struct HistoryListView: View {
   var body: some View {
     let topPinsVisible = pinTo == .top && pinsVisible
     let bottomPinsVisible = pinTo == .bottom && pinsVisible
+    let topTopicsVisible = pinTo == .top && topicsVisible
+    let bottomTopicsVisible = pinTo == .bottom && topicsVisible
     let historyEmpty = unpinnedItems.isEmpty
-    let topSeparatorVisible = !historyEmpty && (topPinsVisible || pasteStackVisible)
-    let bottomSeparatorVisible = !historyEmpty && bottomPinsVisible
+    let topSeparatorVisible = !historyEmpty && (topPinsVisible || topTopicsVisible || pasteStackVisible)
+    let bottomSeparatorVisible = !historyEmpty && (bottomPinsVisible || bottomTopicsVisible)
     let scrollTopPadding = topSeparatorVisible ? Popup.verticalSeparatorPadding : topPadding
     let scrollBottomPadding = bottomSeparatorVisible ? Popup.verticalSeparatorPadding : bottomPadding
 
     VStack(spacing: 0) {
-      if let stack = appState.history.pasteStack,
+      if appState.history.activeTopic == nil,
+         let stack = appState.history.pasteStack,
          !stack.items.isEmpty {
         PasteStackView(stack: stack)
 
@@ -86,6 +94,10 @@ struct HistoryListView: View {
 
       if topPinsVisible {
         PinsView(items: pinnedItems)
+      }
+
+      if topTopicsVisible {
+        TopicsView()
       }
 
       if topSeparatorVisible {
@@ -156,11 +168,15 @@ struct HistoryListView: View {
         bottomSeparator()
       }
 
+      if bottomTopicsVisible {
+        TopicsView()
+      }
+
       if bottomPinsVisible {
         PinsView(items: pinnedItems)
       }
     }
-    .padding(.bottom, bottomPinsVisible ? bottomPadding : 0)
+    .padding(.bottom, bottomPinsVisible || bottomTopicsVisible ? bottomPadding : 0)
     .readHeight(appState, into: \.popup.extraBottomHeight)
   }
 }

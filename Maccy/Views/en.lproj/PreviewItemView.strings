@@ -11,3 +11,5 @@
 "ClosePreview" = "Press {previewKey} to hide preview.";
 "CopyExtractedText" = "Copy extracted text.";
 "EditItem" = "Edit item";
+"SaveToTopicKey" = "Press {saveToTopicKey} to save to a topic.";
+"RemoveFromTopicKey" = "Press {deleteKey} to remove from topic.";

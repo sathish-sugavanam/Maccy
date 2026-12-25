@@ -149,11 +149,18 @@ struct KeyHandlingView<Content: View>: View {
         case .pinOrUnpin:
           appState.togglePin()
           return .handled
+        case .saveToTopic:
+          appState.presentTopicPicker()
+          return .handled
         case .selectCurrentItem:
           appState.select(flags: .currentModifierFlags)
           return .handled
         case .close:
-          appState.popup.close()
+          if appState.history.activeTopic != nil {
+            appState.history.exitTopic()
+          } else {
+            appState.popup.close()
+          }
           return .handled
         case .togglePreview:
           appState.preview.togglePreview()
