@@ -1,3 +1,4 @@
+import AppIntents
 import AppKit
 import Testing
 import Defaults
@@ -480,6 +481,143 @@ extension SharedStateTests {
       if persisted {
         Storage.shared.context.insert(item)
       }
+      item.contents = contents
+      item.numberOfCopies = 1
+      item.title = item.generateTitle()
+
+      return item
+    }
+  }
+}
+
+extension SharedStateTests {
+  /// Bounds behaviour of the Siri / Shortcuts intents that take a 1-based `Number`.
+  ///
+  /// `Number` counts pinned items too, because `History.items` concatenates pinned
+  /// and unpinned items. Every number outside `1...history.items.count` must throw
+  /// `AppIntentError.notFound` instead of subscripting out of range.
+  ///
+  /// NOTE: written but not executed on the Linux fleet runner (no Xcode/Swift
+  /// toolchain). Run on macOS with:
+  /// xcodebuild test -project Maccy.xcodeproj -scheme Maccy
+  @MainActor
+  final class IntentBoundsTests {
+    let savedSize = Defaults[.size]
+    let savedSortBy = Defaults[.sortBy]
+    let savedPinOrder = Defaults[.pinOrder]
+    let savedPinTo = Defaults[.pinTo]
+    let history = History.shared
+
+    init() {
+      Defaults[.size] = 10
+      Defaults[.sortBy] = .firstCopiedAt
+      Defaults[.pinOrder] = PinOrder()
+      Defaults[.pinTo] = .bottom
+    }
+
+    deinit {
+      Defaults[.size] = savedSize
+      Defaults[.sortBy] = savedSortBy
+      Defaults[.pinOrder] = savedPinOrder
+      Defaults[.pinTo] = savedPinTo
+    }
+
+    // MARK: - Out-of-range numbers (0, -1, count + 1, count + 2)
+
+    @Test("Delete rejects numbers outside 1...count", arguments: [-1, 0, 4, 5])
+    func deleteRejectsOutOfRangeNumbers(number: Int) async {
+      let items = seedHistory(count: 3)
+      var intent = Delete()
+      intent.number = number
+
+      await #expect(throws: AppIntentError.self) {
+        try await intent.perform()
+      }
+      #expect(history.items.toArray() == items)
+    }
+
+    @Test("Select rejects numbers outside 1...count", arguments: [-1, 0, 4, 5])
+    func selectRejectsOutOfRangeNumbers(number: Int) async {
+      let items = seedHistory(count: 3)
+      var intent = Select()
+      intent.number = number
+
+      await #expect(throws: AppIntentError.self) {
+        try await intent.perform()
+      }
+      #expect(history.items.toArray() == items)
+    }
+
+    @Test("Get rejects numbers outside 1...count", arguments: [-1, 0, 4, 5])
+    func getRejectsOutOfRangeNumbers(number: Int) async {
+      let items = seedHistory(count: 3)
+      var intent = Get()
+      intent.selected = false
+      intent.number = number
+
+      await #expect(throws: AppIntentError.self) {
+        try await intent.perform()
+      }
+      #expect(history.items.toArray() == items)
+    }
+
+    // MARK: - Valid numbers (1 and count) stay unchanged
+
+    @Test("Delete still deletes the numbered item", arguments: [1, 3])
+    func deleteDeletesNumberedItem(number: Int) async throws {
+      let items = seedHistory(count: 3)
+      var intent = Delete()
+      intent.number = number
+
+      _ = try await intent.perform()
+
+      var expected = items
+      expected.remove(at: number - 1)
+      #expect(history.items.toArray() == expected)
+    }
+
+    @Test("Select still returns the numbered item title", arguments: [1, 3])
+    func selectReturnsNumberedItem(number: Int) async throws {
+      let items = seedHistory(count: 3)
+      var intent = Select()
+      intent.number = number
+
+      let result = try await intent.perform()
+
+      #expect(result.value == items[number - 1].title)
+      #expect(history.items.toArray() == items)
+    }
+
+    @Test("Get still returns the numbered item", arguments: [1, 3])
+    func getReturnsNumberedItem(number: Int) async throws {
+      let items = seedHistory(count: 3)
+      var intent = Get()
+      intent.selected = false
+      intent.number = number
+
+      let result = try await intent.perform()
+
+      #expect(result.value.text == items[number - 1].item.text)
+    }
+
+    private func seedHistory(count: Int) -> [HistoryItemDecorator] {
+      history.clearAll()
+      for value in (1...count).map({ "item\($0)" }) {
+        _ = history.add(historyItem(value))
+      }
+
+      return history.items.toArray()
+    }
+
+    private func historyItem(_ value: String) -> HistoryItem {
+      let contents = [
+        HistoryItemContent(
+          type: NSPasteboard.PasteboardType.string.rawValue,
+          value: value.data(using: .utf8)
+        )
+      ]
+      let item = HistoryItem()
+      Storage.shared.context.insert(item)
       item.contents = contents
       item.numberOfCopies = 1
       item.title = item.generateTitle()
