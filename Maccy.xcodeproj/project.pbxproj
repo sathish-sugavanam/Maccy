@@ -164,6 +164,11 @@
 		F18F166970893C503065D056 /* View+ButtonAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB2945CD7912BE7C7D330C27 /* View+ButtonAction.swift */; };
 		FFFC00000000000000000001 /* String+UnsafeForTitleLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFC00000000000000000002 /* String+UnsafeForTitleLayout.swift */; };
 		FFFC00000000000000000003 /* UnsafeForTitleLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFC00000000000000000004 /* UnsafeForTitleLayoutTests.swift */; };
+		D0C5100100000000000000B1 /* Topic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C5100100000000000000A1 /* Topic.swift */; };
+		D0C5100100000000000000B2 /* TopicManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C5100100000000000000A2 /* TopicManager.swift */; };
+		D0C5100100000000000000B3 /* TopicPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C5100100000000000000A3 /* TopicPickerView.swift */; };
+		D0C5100100000000000000B4 /* TopicsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C5100100000000000000A4 /* TopicsView.swift */; };
+		D0C5100100000000000000B5 /* TopicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C5100100000000000000A5 /* TopicTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -616,6 +621,11 @@
 		F2E5FA9061DA4866BCFAFE90 /* km */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = km; path = km.lproj/AppearanceSettings.strings; sourceTree = "<group>"; };
 		FFFC00000000000000000002 /* String+UnsafeForTitleLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+UnsafeForTitleLayout.swift"; sourceTree = "<group>"; };
 		FFFC00000000000000000004 /* UnsafeForTitleLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsafeForTitleLayoutTests.swift; sourceTree = "<group>"; };
+		D0C5100100000000000000A1 /* Topic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Topic.swift; sourceTree = "<group>"; };
+		D0C5100100000000000000A2 /* TopicManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopicManager.swift; sourceTree = "<group>"; };
+		D0C5100100000000000000A3 /* TopicPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopicPickerView.swift; sourceTree = "<group>"; };
+		D0C5100100000000000000A4 /* TopicsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopicsView.swift; sourceTree = "<group>"; };
+		D0C5100100000000000000A5 /* TopicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopicTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -701,6 +711,7 @@
 				DA05B5132C234DCF006980FE /* HistoryItem.swift */,
 				DA05B5122C234DCF006980FE /* HistoryItemContent.swift */,
 				DFC13FFCB59043F2883A4437 /* SizedString.swift */,
+				D0C5100100000000000000A1 /* Topic.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -769,6 +780,8 @@
 				2F578C402EFFE8920088B759 /* SlideoutContentView.swift */,
 				2F578C412EFFE8920088B759 /* SlideoutView.swift */,
 				2F9B42F02F1A4999006548E5 /* ToolbarView.swift */,
+				D0C5100100000000000000A3 /* TopicPickerView.swift */,
+				D0C5100100000000000000A4 /* TopicsView.swift */,
 				DAA072D02C4089D3006DDFD2 /* VisualEffectView.swift */,
 				DA555F112CF155A2009608BD /* WrappingTextView.swift */,
 			);
@@ -800,6 +813,7 @@
 				DA696BD12401EEE900DE80CF /* SorterTests.swift */,
 				DA360DB41E3DF137005C6F6B /* Info.plist */,
 				4CB7148030897A9E00A357EC /* SharedStateTests.swift */,
+				D0C5100100000000000000A5 /* TopicTests.swift */,
 			);
 			path = MaccyTests;
 			sourceTree = "<group>";
@@ -815,6 +829,7 @@
 				DA3BCB932C3EECBB00B01BC1 /* HistoryItemDecorator.swift */,
 				DA3BCB8D2C3E015000B01BC1 /* ModifierFlags.swift */,
 				2FD4993D2FFBA57400149F02 /* PinManager.swift */,
+				D0C5100100000000000000A2 /* TopicManager.swift */,
 				DAE8F5D32C43262B00851CA9 /* Popup.swift */,
 				2F578C3E2EFFE8720088B759 /* SlideoutController.swift */,
 			);
@@ -1152,6 +1167,7 @@
 				C0FFEE000000000000000003 /* ShortenedTests.swift in Sources */,
 				FFFC00000000000000000003 /* UnsafeForTitleLayoutTests.swift in Sources */,
 				DA360DB31E3DF137005C6F6B /* HistoryTests.swift in Sources */,
+				D0C5100100000000000000B5 /* TopicTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1278,6 +1294,10 @@
 				DA7A753E26A52F0F00DC16EF /* NSImage+Names.swift in Sources */,
 				2F0EC7852E774083003E2EA9 /* PasteStackView.swift in Sources */,
 				DA20FA782B082E1A00056DD5 /* NSSound+Named.swift in Sources */,
+				D0C5100100000000000000B1 /* Topic.swift in Sources */,
+				D0C5100100000000000000B2 /* TopicManager.swift in Sources */,
+				D0C5100100000000000000B3 /* TopicPickerView.swift in Sources */,
+				D0C5100100000000000000B4 /* TopicsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -454,11 +454,15 @@ extension SharedStateTests {
       context.processPendingChanges()
       try context.save()
       #expect(
-        try context.fetchCount(FetchDescriptor<HistoryItem>()) == items,
+        try context.fetchCount(FetchDescriptor<HistoryItem>(
+          predicate: #Predicate { $0.topic == nil }
+        )) == items,
         sourceLocation: sourceLocation
       )
       #expect(
-        try context.fetchCount(FetchDescriptor<HistoryItemContent>()) == contents,
+        try context.fetchCount(FetchDescriptor<HistoryItemContent>(
+          predicate: #Predicate { $0.item == nil || $0.item?.topic == nil }
+        )) == contents,
         sourceLocation: sourceLocation
       )
       #expect(
