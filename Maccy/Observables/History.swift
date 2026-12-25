@@ -24,11 +24,23 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     }
   }
   var pinnedItems: [HistoryItemDecorator] {
-    searchQuery.isEmpty ? allPinnedItems : filteredPinnedItems
+    guard topicManager.activeTopic == nil else { return [] }
+    return searchQuery.isEmpty ? allPinnedItems : filteredPinnedItems
   }
   var unpinnedItems: [HistoryItemDecorator] {
-    searchQuery.isEmpty ? allUnpinnedItems : filteredUnpinnedItems
+    if topicManager.activeTopic != nil {
+      return searchQuery.isEmpty ? topicManager.activeItems : topicManager.filteredActiveItems
+    }
+
+    return searchQuery.isEmpty ? allUnpinnedItems : filteredUnpinnedItems
   }
+  var historyItems: [HistoryItemDecorator] {
+    Defaults[.pinTo] == .top
+      ? allPinnedItems + allUnpinnedItems
+      : allUnpinnedItems + allPinnedItems
+  }
+  var activeTopic: Topic? { topicManager.activeTopic }
+  var firstNormalUnpinnedItem: HistoryItemDecorator? { allUnpinnedItems.first }
   var availablePins: [String] { pinManager.availablePins }
 
   var firstPinnedItem: HistoryItemDecorator? { pinnedItems.first }
@@ -72,6 +84,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   private let sorter = Sorter()
   private let throttler = Throttler(minimumDelay: 0.2)
   private let pinManager = PinManager()
+  private let topicManager = TopicManager.shared
   private var allPinnedItems: [HistoryItemDecorator] { pinManager.pinnedItems }
   private var allUnpinnedItems: [HistoryItemDecorator] = []
   private var filteredPinnedItems: [HistoryItemDecorator] = []
@@ -124,13 +137,19 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
 
   @MainActor
   func load() async throws {
-    let descriptor = FetchDescriptor<HistoryItem>()
+    // Topic snapshots are separate persistent records: normal history never
+    // loads, prunes, deduplicates or pins them.
+    let descriptor = FetchDescriptor<HistoryItem>(
+      predicate: #Predicate { $0.topic == nil }
+    )
     let results = try Storage.shared.context.fetch(descriptor)
     let decorators = sorter.sort(results).map { HistoryItemDecorator($0) }
     pinManager.load(from: decorators)
     allUnpinnedItems = decorators.filter(\.isUnpinned)
     filteredPinnedItems = allPinnedItems
     filteredUnpinnedItems = allUnpinnedItems
+
+    topicManager.load(searchQuery: searchQuery)
 
     limitHistorySize(to: Defaults[.size])
 
@@ -245,11 +264,11 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
       try? Storage.shared.context.transaction {
         try? Storage.shared.context.delete(
           model: HistoryItem.self,
-          where: #Predicate { $0.pin == nil }
+          where: #Predicate { $0.pin == nil && $0.topic == nil }
         )
         try? Storage.shared.context.delete(
           model: HistoryItemContent.self,
-          where: #Predicate { $0.item?.pin == nil }
+          where: #Predicate { $0.item?.pin == nil && $0.item?.topic == nil }
         )
       }
       Storage.shared.context.processPendingChanges()
@@ -278,12 +297,20 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
         let context = Storage.shared.context
         try context.transaction {
           // Bulk deletion cannot remove children with live inverse relationships.
+          // Every delete is scoped so topic snapshots and their contents survive
+          // Clear-all: content predicates only match orphans or non-topic items.
           try context.delete(
             model: HistoryItemContent.self,
             where: #Predicate { $0.item == nil }
           )
-          try context.delete(model: HistoryItem.self)
-          try context.delete(model: HistoryItemContent.self)
+          try context.delete(
+            model: HistoryItem.self,
+            where: #Predicate { $0.topic == nil }
+          )
+          try context.delete(
+            model: HistoryItemContent.self,
+            where: #Predicate { $0.item == nil || $0.item?.topic == nil }
+          )
         }
       } catch {
         logger.error("Failed to clear storage: \(String(reflecting: error))")
@@ -302,6 +329,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   @MainActor
   func delete(_ item: HistoryItemDecorator?) {
     guard let item else { return }
+    guard item.item.topic == nil else { return }
 
     cleanup(item)
     withLogging("Removing history item") {
@@ -320,6 +348,48 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     Task {
       AppState.shared.popup.needsResize = true
     }
+  }
+
+  @MainActor
+  func deleteItem(_ item: HistoryItemDecorator?) {
+    guard let item else { return }
+
+    if topicManager.activeTopic != nil {
+      deleteSnapshot(item)
+    } else {
+      delete(item)
+    }
+  }
+
+  @MainActor
+  func deleteSnapshot(_ item: HistoryItemDecorator) {
+    topicManager.deleteSnapshot(item)
+    AppState.shared.popup.needsResize = true
+  }
+
+  @MainActor
+  func enterTopic(_ topic: Topic) {
+    topicManager.enter(topic)
+    searchQuery = ""
+    updateUnpinnedShortcuts()
+    AppState.shared.navigator.select(item: firstUnpinnedItem)
+    AppState.shared.popup.needsResize = true
+  }
+
+  @MainActor
+  func exitTopic() {
+    guard topicManager.activeTopic != nil else { return }
+
+    topicManager.exit()
+    searchQuery = ""
+    updateUnpinnedShortcuts()
+    AppState.shared.navigator.select(item: firstUnpinnedItem ?? firstPinnedItem)
+    AppState.shared.popup.needsResize = true
+  }
+
+  @MainActor
+  func resetTopicFilter() {
+    topicManager.exit()
   }
 
   @MainActor
@@ -469,6 +539,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   @MainActor
   func togglePin(_ item: HistoryItemDecorator?) {
     guard let item else { return }
+    guard item.item.topic == nil else { return }
 
     let wasPinned = item.isPinned
     pinManager.toggle(item)
@@ -496,6 +567,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   @MainActor
   func updatePin(_ item: HistoryItem, to pin: String) {
     guard let itemDecorator = firstStoredItem(where: { $0.item.id == item.id }) else { return }
+    guard itemDecorator.item.topic == nil else { return }
 
     let wasPinned = itemDecorator.isPinned
     pinManager.updatePin(of: itemDecorator, to: pin)
@@ -523,6 +595,12 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   }
 
   private func updateSearchResults() {
+    if topicManager.activeTopic != nil {
+      topicManager.updateSearchResults(searchQuery)
+      updateUnpinnedShortcuts()
+      return
+    }
+
     filteredPinnedItems = filteredItems(
       from: search.search(string: searchQuery, within: allPinnedItems)
     )
