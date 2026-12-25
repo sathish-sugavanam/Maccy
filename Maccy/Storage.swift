@@ -27,8 +27,11 @@ class Storage {
     }
     #endif
 
+    // The SwiftData schema is additive: `Topic` is a new model and
+    // `HistoryItem.topic` a new optional relationship. Existing stores migrate
+    // lightweight in place at the same URL; the store is never recreated.
     do {
-      container = try ModelContainer(for: HistoryItem.self, configurations: config)
+      container = try ModelContainer(for: HistoryItem.self, Topic.self, configurations: config)
     } catch let error {
       fatalError("Cannot load database: \(error.localizedDescription).")
     }
