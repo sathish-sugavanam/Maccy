@@ -355,16 +355,11 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     guard let item else { return }
 
     if topicManager.activeTopic != nil {
-      deleteSnapshot(item)
+      topicManager.deleteSnapshot(item)
+      AppState.shared.popup.needsResize = true
     } else {
       delete(item)
     }
-  }
-
-  @MainActor
-  func deleteSnapshot(_ item: HistoryItemDecorator) {
-    topicManager.deleteSnapshot(item)
-    AppState.shared.popup.needsResize = true
   }
 
   @MainActor

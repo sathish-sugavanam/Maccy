@@ -13,12 +13,12 @@ private struct KeyboardShortcutHelpModifier: ViewModifier {
 
   // Use the same localized description for visual help and the accessibility label.
   private var resolvedText: Text? {
-    let localized = NSLocalizedString(
-      key,
-      tableName: tableName,
-      value: fallback ?? "",
-      comment: comment
-    )
+    let localized: String
+    if let fallback {
+      localized = NSLocalizedString(key, tableName: tableName, value: fallback, comment: comment)
+    } else {
+      localized = NSLocalizedString(key, tableName: tableName, comment: comment)
+    }
     guard let name else {
       return Text(localized)
     }

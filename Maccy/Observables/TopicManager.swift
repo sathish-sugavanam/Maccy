@@ -14,8 +14,6 @@ final class TopicManager {
   private(set) var activeItems: [HistoryItemDecorator] = []
   private(set) var filteredActiveItems: [HistoryItemDecorator] = []
 
-  var isActive: Bool { activeTopic != nil }
-
   @MainActor
   func load(searchQuery: String = "") {
     let descriptor = FetchDescriptor<Topic>(
